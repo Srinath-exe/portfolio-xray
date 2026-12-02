@@ -30,7 +30,7 @@ if (/^#(me|demo)/.test(location.hash) || /(^|;\s*)xr_in=1/.test(document.cookie)
     <h1>See your whole portfolio<br><span>at once.</span></h1>
     <p class="lede">Sign in with SnapTrade. X-Ray shows your <b>real gain after deposits</b>, time-weighted performance, every holding and closed trade, your cash flow and dividends, and a replay of how you got here.</p>
     <div class="cta"><a class="pill pill--solid signin" href="/login">Sign in with SnapTrade</a><a class="pill" href="#demo">See a demo</a></div>
-    <p class="fine" id="introNote">Read-only access. Tokens stay on the server and are dropped when you sign out.</p>
+    <p class="fine" id="introNote">Read-only access. Tokens stay encrypted and are revoked when you sign out. <a href="https://github.com/Srinath-exe/portfolio-xray" rel="noopener">Source on GitHub</a>.</p>
   </section>
 </div>
 
@@ -46,7 +46,7 @@ if (/^#(me|demo)/.test(location.hash) || /(^|;\s*)xr_in=1/.test(document.cookie)
   </header>
   <div class="ticker" id="strip"></div>
   <main class="page" id="page"></main>
-  <footer class="appfoot"><span id="accounts"></span><span id="asof"></span><span>Built on <a href="https://snaptrade.com" rel="noopener">SnapTrade</a> OAuth · read-only · not investment advice</span></footer>
+  <footer class="appfoot"><span id="accounts"></span><span id="asof"></span><span>Built on <a href="https://snaptrade.com" rel="noopener">SnapTrade</a> OAuth · <a href="https://github.com/Srinath-exe/portfolio-xray" rel="noopener">source on GitHub</a> · read-only · not investment advice</span></footer>
 </div>
 <div class="tip" id="tip" hidden></div>
 <script src="/app.js" type="module"></script>
