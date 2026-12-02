@@ -1,0 +1,11 @@
+{
+  "name": "portfolio-xray",
+  "version": "1.0.0",
+  "description": "See your whole portfolio at once: real gain after deposits, a holdings heatmap, who made you money, and a replay of how you got here. Built on SnapTrade OAuth.",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": { "start": "node server.mjs" },
+  "engines": { "node": ">=20" },
+  "license": "MIT",
+  "dependencies": { "snaptrade-typescript-sdk": "^13.4.13" }
+}
