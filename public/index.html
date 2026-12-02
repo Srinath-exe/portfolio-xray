@@ -8,9 +8,18 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
+<script>/* before first paint: coming back from sign-in, signed in, or opening the demo -> show the loader, not the landing page */
+if (/^#(me|demo)/.test(location.hash) || /(^|;\s*)xr_in=1/.test(document.cookie)) document.documentElement.classList.add('booting');</script>
 </head>
 <body>
 <div class="stars" aria-hidden="true"></div>
+
+<div id="loader" class="loader" role="status" aria-live="polite">
+  <div class="loader__mark"><svg viewBox="0 0 24 24" width="56" height="56" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M7.5 7.5l9 9M16.5 7.5l-9 9" stroke="var(--green)" stroke-width="1.6" stroke-linecap="round"/></svg><i class="loader__scan"></i></div>
+  <p class="loader__title" id="loaderTitle">Building your X-Ray</p>
+  <ol class="loader__steps" id="loaderSteps"></ol>
+  <div class="loader__bar"><i></i></div>
+</div>
 
 <!-- landing -->
 <div id="intro" class="intro-wrap">

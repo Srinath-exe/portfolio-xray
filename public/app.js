@@ -20,6 +20,17 @@ const showTip = (e, html) => { tip.innerHTML = html; tip.hidden = false; const r
 const hideTip = () => { tip.hidden = true; };
 const hover = (el, fn) => { el.onpointermove = (e) => showTip(e, fn(e)); el.onpointerleave = hideTip; };
 
+// ---------- loading screen ----------
+const STEPS = { me: ['Signed in with SnapTrade', 'Reading your accounts', 'Reading positions and balances', 'Reading every transaction', 'Building your X-Ray'], demo: ['Loading the demo portfolio', 'Building the X-Ray'] };
+let stepTimer = 0;
+function loading(kind) {
+  const list = STEPS[kind] || STEPS.me; $('#loaderTitle').textContent = kind === 'demo' ? 'Opening the demo' : 'Building your X-Ray';
+  $('#loaderSteps').innerHTML = list.map((t) => `<li>${esc(t)}</li>`).join(''); document.documentElement.classList.add('booting');
+  let i = 0; const tick = () => { const li = [...$('#loaderSteps').children]; li.forEach((el, j) => { el.className = j < i ? 'done' : j === i ? 'on' : ''; }); if (i < li.length - 1) i++; };
+  tick(); clearInterval(stepTimer); stepTimer = setInterval(tick, kind === 'demo' ? 350 : 700);
+}
+function loaded() { clearInterval(stepTimer); document.documentElement.classList.remove('booting'); }
+
 // ---------- boot & routing ----------
 async function boot() {
   me = await fetch('/api/me').then((r) => r.json()).catch(() => ({}));
@@ -31,16 +42,17 @@ async function boot() {
 async function route() {
   let [m, tab] = location.hash.slice(1).split('/');
   if (m !== 'demo' && m !== 'me') m = me.signedIn ? 'me' : null;
-  if (!m) { $('#intro').hidden = false; $('#app').hidden = true; return; }
+  if (!m) { loaded(); $('#intro').hidden = false; $('#app').hidden = true; return; }
   if (!TABS.includes(tab)) tab = 'overview';
   if (mode !== m || !X) {
-    const r = await fetch(m === 'me' ? '/api/portfolio' : '/api/demo');
-    if (!r.ok) { if (r.status === 401) { location.href = '/login'; return; } $('#introNote').textContent = (await r.json().catch(() => ({}))).error || 'Could not load your portfolio.'; $('#intro').hidden = false; $('#app').hidden = true; return; }
+    loading(m);
+    const r = await fetch(m === 'me' ? '/api/portfolio' : '/api/demo').catch(() => null);
+    if (!r || !r.ok) { loaded(); if (r?.status === 401) { location.href = '/login'; return; } $('#introNote').textContent = (r && (await r.json().catch(() => ({}))).error) || 'Could not load your portfolio.'; $('#intro').hidden = false; $('#app').hidden = true; return; }
     X = await r.json(); cur = X.currency || 'USD'; mode = m; chrome();
   }
   $('#intro').hidden = true; $('#app').hidden = false;
   document.querySelectorAll('#tabs button').forEach((b) => { b.setAttribute('aria-selected', b.dataset.tab === tab); b.tabIndex = b.dataset.tab === tab ? 0 : -1; });
-  render(tab);
+  render(tab); loaded();
 }
 addEventListener('hashchange', route);
 $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) location.hash = `${mode}/${b.dataset.tab}`; };
