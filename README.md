@@ -19,18 +19,31 @@ SNAPTRADE_OAUTH_CLIENT_ID=... SNAPTRADE_OAUTH_CLIENT_SECRET=... BASE_URL=http://
 
 The OAuth app's redirect URI must be `<BASE_URL>/oauth/snaptrade/callback`. The variables can also go in a `.env` file next to `server.mjs`. Without them the demo still works and sign-in is turned off.
 
+### Deploy on Vercel
+
+The repo deploys as is: `public/` is served statically, and `api/index.mjs` runs the same handler as a function (see `vercel.json`). Set these environment variables in the project:
+
+| Variable | Value |
+|---|---|
+| `SNAPTRADE_OAUTH_CLIENT_ID` | from SnapTrade → OAuth Apps |
+| `SNAPTRADE_OAUTH_CLIENT_SECRET` | the same page |
+| `SESSION_SECRET` | any long random string, for example `openssl rand -base64 32` |
+| `BASE_URL` | the deployed origin, for example `https://portfolio-xray.vercel.app` |
+
+Then add `<BASE_URL>/oauth/snaptrade/callback` as a redirect URI in the SnapTrade OAuth app.
+
 ## How it is built
 
-- `server.mjs`: plain Node `http`, with no framework. It handles OAuth (authorization code + PKCE through the SnapTrade SDK helpers), sessions and the API.
+- `lib/app.mjs`: one request handler with no framework. It handles OAuth (authorization code + PKCE through the SnapTrade SDK helpers), sessions and the API. `server.mjs` runs it locally, and `api/index.mjs` runs it on Vercel.
 - `lib/xray.mjs`: pure functions that turn SnapTrade's accounts, positions, transactions and value history into everything the page draws.
 - `lib/demo.mjs`: a seeded fake portfolio in SnapTrade's own response shapes, run through the same code.
 - `public/`: one page and hand-written SVG charts and treemaps, with no chart library.
 
 ## Decisions
 
-- **Tokens never reach the browser.** The session cookie is a random ID. Access and refresh tokens live server-side, AES-GCM encrypted with a per-process key, so a restart signs everyone out instead of leaving tokens on disk. Sign-out revokes the grant.
+- **Stateless sessions, unreadable tokens.** Serverless functions keep no memory between requests, so the sign-in attempt (state + PKCE verifier) and the token pair live in HttpOnly, SameSite=Lax cookies, AES-256-GCM encrypted with a key derived from `SESSION_SECRET`. The browser carries a blob that it cannot read or change. Nothing is stored server-side, and sign-out revokes the grant at SnapTrade.
 - **OAuth state is one-use and short-lived** (10 minutes). Callback errors are checked only after the state matches.
-- **Refresh is single-flight per session.** SnapTrade rotates refresh tokens, so two parallel refreshes would invalidate each other. A 401 triggers one refresh and one retry, never a loop.
+- **Refresh rotates safely.** SnapTrade rotates refresh tokens, so each refresh writes the new pair back into the cookie before it is used. A 401 triggers one refresh and one retry, never a loop, and a failed refresh signs the user out rather than retrying forever. The page loads the portfolio with one request, so parallel refreshes do not happen.
 - **Scope is `read` only.** X-Ray never asks for trading permission.
 - **Real gain = current value − (deposits − withdrawals)**, from the `CONTRIBUTION` / `WITHDRAWAL` transactions. With no deposit history, it says so instead of guessing.
 - **Value over time** uses SnapTrade's balance-history endpoint (beta, one-year lookback, an opt-in add-on). When it is off, the chart falls back to the deposits line and a note explains why.
