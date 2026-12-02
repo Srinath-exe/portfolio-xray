@@ -74,21 +74,21 @@ function chrome() {
 
 const card = (span, title, body, extra = '') => `<section class="card ${span}"><div class="card__head"><h2>${title}</h2>${extra}</div>${body}</section>`;
 function headline(tab) {
-  const t = X.tradeStats, p = X.perf, n = X.holdings.length;
+  const t = X.tradeStats, p = X.perf, n = X.holdings.length, E = (v) => `<em>${esc(v)}</em>`;
   return {
-    overview: [`${money(X.total)}${X.gain != null ? `, and ${money(Math.max(0, X.gain))} of it is growth.` : '.'}`, X.deposits != null ? `You put in ${money(X.deposits)}. Everything above that line is what the market and your choices added.` : 'Deposit history is missing, so growth cannot be split from money added.'],
-    performance: [p ? `$1 became $${(1 + p.twr).toFixed(2)}.` : 'Performance needs history.', 'Time-weighted: each period is measured without the money you added or took out, so timing your deposits cannot flatter the result.'],
-    holdings: [`${n} holding${n === 1 ? '' : 's'}, ${money(X.invested)}.`, 'Bigger tile, more money in it; deeper colour, bigger gain or loss. Click any stock to turn the map over.'],
-    trades: [`${t.count} trade${t.count === 1 ? '' : 's'} closed, ${t.wins} won.`, 'Every sell matched to your oldest buys (FIFO). Sells with no buy in your history are left out rather than guessed.'],
-    activity: [`${X.transactions.length} transactions.`, 'Every deposit, buy, sell, dividend and fee SnapTrade returned, month by month and line by line.'],
-    income: [`${money(X.income.last12)} paid to you in the last year.`, 'Dividends and interest, by month and by the stocks that paid them.'],
-    replay: [X.replay.length ? `${X.replay.length} months, one at a time.` : 'Nothing to replay yet.', 'What you held at the end of each month, rebuilt backwards from today’s positions and your trades.'],
+    overview: [`${esc(money(X.total))}${X.gain != null ? `, and ${E(money(Math.max(0, X.gain)))} of it is growth.` : '.'}`, X.deposits != null ? `You put in ${money(X.deposits)}. Everything above that line is what the market and your choices added.` : 'Deposit history is missing, so growth cannot be split from money added.'],
+    performance: [p ? `$1 became ${E('$' + (1 + p.twr).toFixed(2))}.` : 'Performance needs history.', 'Time-weighted: each period is measured without the money you added or took out, so timing your deposits cannot flatter the result.'],
+    holdings: [`${n} holding${n === 1 ? '' : 's'}, ${E(money(X.invested))}.`, 'Bigger tile, more money in it; deeper colour, bigger gain or loss. Click any stock to turn the map over.'],
+    trades: [`${t.count} trade${t.count === 1 ? '' : 's'} closed, ${E(t.wins)} won.`, 'Every sell matched to your oldest buys (FIFO). Sells with no buy in your history are left out rather than guessed.'],
+    activity: [`${E(X.transactions.length)} transactions.`, 'Every deposit, buy, sell, dividend and fee SnapTrade returned, month by month and line by line.'],
+    income: [`${E(money(X.income.last12))} paid to you in the last year.`, 'Dividends and interest, by month and by the stocks that paid them.'],
+    replay: [X.replay.length ? `${E(X.replay.length)} months, one at a time.` : 'Nothing to replay yet.', 'What you held at the end of each month, rebuilt backwards from today’s positions and your trades.'],
   }[tab];
 }
 function render(tab, keepScroll) {
   current = tab; hideTip(); clearInterval(rp.timer); rp.timer = 0; closeDetail(true);
   const [h, sub] = headline(tab);
-  const pg = $('#page'); pg.innerHTML = `<header class="pagehead"><h1>${esc(h)}</h1><p>${esc(sub)}</p></header>` + VIEWS[tab].html(); VIEWS[tab].draw?.(); if (!keepScroll) scrollTo({ top: 0 });
+  const pg = $('#page'); pg.innerHTML = `<header class="pagehead"><p class="kicker">${esc(tab)} · ${mode === 'demo' ? 'demo data' : 'live from SnapTrade'}</p><h1>${h}</h1><p class="sub">${esc(sub)}</p></header>` + VIEWS[tab].html(); VIEWS[tab].draw?.(); if (!keepScroll) scrollTo({ top: 0 });
 }
 
 // ---------- views ----------
@@ -98,7 +98,7 @@ const wireRange = (sel, fn) => { const s = $(sel); s.onclick = (e) => { const b 
 
 const VIEWS = {
   overview: {
-    html: () => card('c8', 'Value over time <small>what it is worth vs what you put in</small>', `<div class="chart" id="eq"></div>`, `<div class="legend"><span><i class="sw" style="background:var(--green)"></i>Worth</span><span><i class="sw" style="background:#9296ff66"></i>Put in</span></div>${RANGES}`)
+    html: () => card('c8', 'Value <small>candles of what it is worth · shaded = what you put in</small>', `<div class="chart" id="eq"></div>`, `<div class="legend"><span><i class="sw" style="background:var(--good)"></i>Up</span><span><i class="sw" style="background:var(--bad)"></i>Down</span><span><i class="sw" style="background:#9296ff66"></i>Put in</span></div>${RANGES}`)
       + card('c4', 'Honest notes', `<ul class="notes">${X.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul><div style="height:12px"></div><div class="kv">${kvs([['Best month', X.perf?.best ? pct(X.perf.best.ret) : '—', X.perf?.best ? mlabel(X.perf.best.month) : ''], ['Worst month', X.perf?.worst ? pct(X.perf.worst.ret) : '—', X.perf?.worst ? mlabel(X.perf.worst.month) : ''], ['Avg win', money(X.tradeStats.avgWin), 'per closed trade'], ['Avg loss', money(X.tradeStats.avgLoss), 'per closed trade']])}</div>`)
       + card('c5', 'What you hold <small>size = value · colour = return</small>', `<div class="tree tree--mini" id="heat"></div>`, `<a class="fine" href="#${mode}/holdings">all holdings →</a>`)
       + card('c4', 'Who made you money', `<div class="movers" id="movers"></div>`, `<a class="fine" href="#${mode}/trades">trades →</a>`)
@@ -106,8 +106,8 @@ const VIEWS = {
     draw: () => { equity($('#eq'), 0); wireRange('#page [data-range]', (r) => equity($('#eq'), r)); treemap($('#heat'), holdTiles(), heatColor, heatTip); movers($('#movers'), 8); allocation($('#alloc')); },
   },
   performance: {
-    html: () => X.perf ? card('c12', 'Growth of $1 <small>time-weighted: deposits and withdrawals do not count as returns</small>', `<div class="chart chart--tall" id="twr"></div>`, RANGES)
-      + card('c12', 'Drawdown <small>how far below its last peak, after removing deposits</small>', `<div class="chart chart--short" id="dd"></div>`)
+    html: () => X.perf ? card('c12', 'Growth of $1 <small>time-weighted candles · deposits and withdrawals do not count as returns</small>', `<div class="chart chart--tall" id="twr"></div>`, RANGES)
+      + card('c12', 'Drawdown <small>deepest point below the last peak, per period</small>', `<div class="chart chart--short" id="dd"></div>`)
       + card('c8', 'Monthly returns', `<div class="tbl-wrap"><table class="mgrid" id="mgrid"></table></div>`)
       + card('c4', 'Return stats', `<div class="kv">${kvs(perfStats())}</div>`)
       : card('c12', 'Performance', `<p class="empty">Value history is off for this account, so time-weighted returns cannot be worked out.<br>Turn on "Balance history" in the SnapTrade dashboard (Add-ons) and sign in again.</p>`),
@@ -208,38 +208,56 @@ function crosshair(el, f, pts, html) {
   $('.hit', svg).onpointerleave = () => { hideTip(); xh.style.visibility = xd.style.visibility = 'hidden'; };
 }
 
-// value vs deposits
+// ---------- OHLC candles: a value series bucketed into periods (open, high, low, close) ----------
+function toCandles(pts, f) {
+  const span = pts.at(-1).t - pts[0].t, want = Math.max(12, Math.min(140, Math.floor(f.iw / 9)));
+  const day = 864e5, size = [1, 2, 3, 5, 7, 14, 30.44, 61, 91.3].map((d) => d * day).find((s) => span / s <= want) || 182 * day;
+  const out = []; let cur = null;
+  for (const p of pts) { const k = Math.floor(p.t / size);
+    if (!cur || cur.k !== k) { const o = cur ? cur.c : p.v; cur = { k, t: k * size, t1: k * size + size, o, h: Math.max(o, p.v), l: Math.min(o, p.v), c: p.v, n: 1 }; out.push(cur); }
+    else { cur.h = Math.max(cur.h, p.v); cur.l = Math.min(cur.l, p.v); cur.c = p.v; cur.n++; } }
+  return { candles: out, size };
+}
+const periodName = (size) => { const d = Math.round(size / 864e5); return d === 1 ? 'daily' : d === 7 ? 'weekly' : d >= 28 && d <= 31 ? 'monthly' : d >= 90 && d <= 92 ? 'quarterly' : d + '-day'; };
+function candles(el, pts, opt) {
+  if (pts.length < 2) { el.innerHTML = '<p class="empty">Not enough history for candles yet.</p>'; return; }
+  const f = frame(el), { candles: cs, size } = toCandles(pts, f), t0 = cs[0].t, t1 = cs.at(-1).t1;
+  const under = opt.under ? cs.map((c) => ({ t: c.t, t1: c.t1, v: opt.under(c.t1 - 1) })) : null;
+  const vals = [...cs.flatMap((c) => [c.h, c.l]), ...(under || []).map((u) => u.v), ...(opt.base != null ? [opt.base] : [])];
+  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * .06 || Math.abs(hi) * .05 || 1; lo = opt.zero ? 0 : lo - pad; hi += pad;
+  f.x = (t) => f.P.l + (t - t0) / (t1 - t0 || 1) * f.iw; f.y = (v) => f.P.t + (1 - (v - lo) / (hi - lo)) * f.ih;
+  const bw = Math.max(1.5, f.x(t0 + size) - f.x(t0)), body = Math.max(1, bw * .62);
+  let area = ''; if (under) { area = `M${f.x(t0)},${f.y(Math.max(lo, 0))}`; for (const u of under) area += `L${f.x(u.t).toFixed(1)},${f.y(u.v).toFixed(1)}L${f.x(u.t1).toFixed(1)},${f.y(u.v).toFixed(1)}`; area += `L${f.x(t1)},${f.y(Math.max(lo, 0))}Z`; }
+  el.innerHTML = `<svg viewBox="0 0 ${f.W} ${f.H}" role="img" aria-label="${esc(opt.label || 'Candles')}">${axisY(f, niceTicks(lo, hi), opt.fmt)}${timeAxis(f, t0, t1)}
+    ${under ? `<path d="${area}" fill="#9296ff" fill-opacity=".14" stroke="#9296ff" stroke-opacity=".45"/>` : ''}
+    ${opt.base != null ? `<line x1="${f.P.l}" x2="${f.W - f.P.r}" y1="${f.y(opt.base)}" y2="${f.y(opt.base)}" stroke="#8e8e8e" stroke-dasharray="3 4"/>` : ''}
+    ${cs.map((c, i) => { const x = f.x(c.t) + bw / 2, up = c.c >= c.o, col = up ? '#0ae448' : '#ff5470', yt = f.y(Math.max(c.o, c.c)), yb = f.y(Math.min(c.o, c.c));
+      return `<g data-i="${i}"><line x1="${x}" x2="${x}" y1="${f.y(c.h)}" y2="${f.y(c.l)}" stroke="${col}" stroke-width="1"/><rect x="${x - body / 2}" y="${yt}" width="${body}" height="${Math.max(1, yb - yt)}" fill="${up ? col : col}" fill-opacity="${up ? .9 : .9}" rx="${body > 5 ? 1 : 0}"/><rect x="${f.x(c.t)}" y="${f.P.t}" width="${bw}" height="${f.ih}" fill="transparent"/></g>`; }).join('')}
+    <text x="${f.P.l + 4}" y="${f.P.t + 12}" fill="#8e8e8e" font-size="10" font-family="Geist Mono" letter-spacing="1.5">${periodName(size).toUpperCase()} CANDLES</text></svg>`;
+  el.querySelectorAll('g[data-i]').forEach((g) => hover(g, () => { const i = +g.dataset.i, c = cs[i], ch = c.c / c.o - 1;
+    return `<b>${dlabel(new Date(c.t).toISOString().slice(0, 10))}</b> → ${dlabel(new Date(Math.min(c.t1, Date.now()) - 1).toISOString().slice(0, 10))}<br>O ${opt.fmtTip(c.o)} · H ${opt.fmtTip(c.h)}<br>L ${opt.fmtTip(c.l)} · C ${opt.fmtTip(c.c)}<br><span class="${cls(ch)}">${pct(ch, 2)}</span> this ${periodName(size).replace('ly', '').replace('dai', 'day')}${opt.extra ? '<br>' + opt.extra(c) : ''}`; }));
+}
+
+// value vs deposits: candles of what it is worth over a step area of what you put in
 function equity(el, days) {
   let pts = X.equity.map((p) => ({ t: +new Date(p.date), v: p.value })); const flows = X.flows.map((f) => ({ t: +new Date(f.date), v: f.net }));
-  if (!pts.length && flows.length) pts = [...flows, { t: Date.now(), v: X.total }];
-  if (!pts.length) { el.innerHTML = '<p class="empty">No history yet.</p>'; return; }
-  const t1 = pts.at(-1).t, t0 = days ? t1 - days * 864e5 : Math.min(pts[0].t, flows[0]?.t ?? Infinity); pts = pts.filter((p) => p.t >= t0);
+  if (!pts.length) { el.innerHTML = '<p class="empty">Value history is off for this account (SnapTrade add-on), so there is nothing to draw candles from.</p>'; return; }
+  if (days) { const t0 = pts.at(-1).t - days * 864e5; pts = pts.filter((p) => p.t >= t0); }
   const depAt = (t) => { let v = 0; for (const f of flows) if (f.t <= t) v = f.v; else break; return v; };
-  const f = frame(el), hi = Math.max(...pts.map((p) => p.v), ...pts.map((p) => depAt(p.t))) * 1.06;
-  f.x = (t) => f.P.l + (t - t0) / (t1 - t0 || 1) * f.iw; f.y = (v) => f.P.t + (1 - v / hi) * f.ih;
-  let area = `M${f.x(pts[0].t)},${f.y(0)}`; let prev = depAt(pts[0].t); for (const p of pts) { const d = depAt(p.t); area += `L${f.x(p.t).toFixed(1)},${f.y(prev).toFixed(1)}L${f.x(p.t).toFixed(1)},${f.y(d).toFixed(1)}`; prev = d; } area += `L${f.x(pts.at(-1).t)},${f.y(0)}Z`;
-  el.innerHTML = `<svg viewBox="0 0 ${f.W} ${f.H}" role="img" aria-label="Value and deposits over time">${axisY(f, niceTicks(0, hi), kmoney)}${timeAxis(f, t0, t1)}
-    <path d="${area}" fill="#9296ff" fill-opacity=".2" stroke="#9296ff" stroke-opacity=".5"/><path d="${pts.map((p, i) => `${i ? 'L' : 'M'}${f.x(p.t).toFixed(1)},${f.y(p.v).toFixed(1)}`).join('')}" fill="none" stroke="#8ddd8d" stroke-width="1.8"/></svg>`;
-  crosshair(el, f, pts, (p) => { const d = depAt(p.t); return `${dlabel(new Date(p.t).toISOString().slice(0, 10))}<br>Worth <b>${money(p.v)}</b><br>Put in ${money(d)}<br><span class="${cls(p.v - d)}">${money(p.v - d, true)}</span>`; });
+  candles(el, pts, { label: 'Account value candles over deposits', zero: true, fmt: kmoney, fmtTip: (v) => money(v), under: flows.length ? depAt : null, extra: (c) => flows.length ? `Put in by then ${money(depAt(c.t1 - 1))}` : '' });
 }
 function series(days, key) { let c = X.perf.curve.map((p) => ({ t: +new Date(p.date), v: p[key] })); if (days) { const t0 = c.at(-1).t - days * 864e5; c = c.filter((p) => p.t >= t0); } return c; }
 function indexChart(el, days) {
   let pts = series(days, 'index'); const base = pts[0].v; pts = pts.map((p) => ({ ...p, v: p.v / base }));
-  const f = frame(el), lo = Math.min(...pts.map((p) => p.v)) * .97, hi = Math.max(...pts.map((p) => p.v)) * 1.03, t0 = pts[0].t, t1 = pts.at(-1).t;
-  f.x = (t) => f.P.l + (t - t0) / (t1 - t0 || 1) * f.iw; f.y = (v) => f.P.t + (1 - (v - lo) / (hi - lo)) * f.ih;
-  el.innerHTML = `<svg viewBox="0 0 ${f.W} ${f.H}" role="img" aria-label="Growth of one dollar">${axisY(f, niceTicks(lo, hi), (v) => '$' + v.toFixed(2))}${timeAxis(f, t0, t1)}
-    <line x1="${f.P.l}" x2="${f.W - f.P.r}" y1="${f.y(1)}" y2="${f.y(1)}" stroke="#8e8e8e" stroke-dasharray="3 4"/>
-    <path d="${pts.map((p, i) => `${i ? 'L' : 'M'}${f.x(p.t).toFixed(1)},${f.y(p.v).toFixed(1)}`).join('')}L${f.x(t1)},${f.y(lo)}L${f.x(t0)},${f.y(lo)}Z" fill="url(#g)" opacity=".25"/>
-    <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8ddd8d"/><stop offset="1" stop-color="#8ddd8d" stop-opacity="0"/></linearGradient></defs>
-    <path d="${pts.map((p, i) => `${i ? 'L' : 'M'}${f.x(p.t).toFixed(1)},${f.y(p.v).toFixed(1)}`).join('')}" fill="none" stroke="#8ddd8d" stroke-width="1.8"/></svg>`;
-  crosshair(el, f, pts, (p) => `${dlabel(new Date(p.t).toISOString().slice(0, 10))}<br>$1 → <b>$${p.v.toFixed(3)}</b><br><span class="${cls(p.v - 1)}">${pct(p.v - 1, 1)}</span>`);
+  candles(el, pts, { label: 'Growth of one dollar, candles', base: 1, fmt: (v) => '$' + v.toFixed(2), fmtTip: (v) => '$' + v.toFixed(3) });
 }
-function ddChart(el, days) {
-  const pts = series(days, 'dd'), f = frame(el), lo = Math.min(-.01, ...pts.map((p) => p.v)) * 1.1, t0 = pts[0].t, t1 = pts.at(-1).t;
-  f.x = (t) => f.P.l + (t - t0) / (t1 - t0 || 1) * f.iw; f.y = (v) => f.P.t + (v / lo) * f.ih;
-  el.innerHTML = `<svg viewBox="0 0 ${f.W} ${f.H}" role="img" aria-label="Drawdown">${axisY(f, niceTicks(lo, 0, 2), (v) => pct(v))}${timeAxis(f, t0, t1)}
-    <path d="M${f.x(t0)},${f.y(0)}${pts.map((p) => `L${f.x(p.t).toFixed(1)},${f.y(p.v).toFixed(1)}`).join('')}L${f.x(t1)},${f.y(0)}Z" fill="#ff5470" fill-opacity=".28" stroke="#ff5470" stroke-width="1.2"/></svg>`;
-  crosshair(el, f, pts, (p) => `${dlabel(new Date(p.t).toISOString().slice(0, 10))}<br><span class="down">${pct(p.v, 1)}</span> below peak`);
+function ddChart(el, days) {   // underwater bars: the deepest point of each period, hanging from zero
+  const pts = series(days, 'dd'), f = frame(el); if (pts.length < 2) { el.innerHTML = ''; return; }
+  const { candles: cs, size } = toCandles(pts, f), t0 = cs[0].t, t1 = cs.at(-1).t1, lo = Math.min(-.01, ...cs.map((c) => c.l)) * 1.12;
+  f.x = (t) => f.P.l + (t - t0) / (t1 - t0 || 1) * f.iw; f.y = (v) => f.P.t + (v / lo) * f.ih; const bw = Math.max(1.5, f.x(t0 + size) - f.x(t0));
+  el.innerHTML = `<svg viewBox="0 0 ${f.W} ${f.H}" role="img" aria-label="Drawdown bars">${axisY(f, niceTicks(lo, 0, 2), (v) => pct(v))}${timeAxis(f, t0, t1)}
+    ${cs.map((c, i) => `<rect data-i="${i}" x="${f.x(c.t) + bw * .19}" width="${Math.max(1, bw * .62)}" y="${f.y(0)}" height="${Math.max(.5, f.y(c.l) - f.y(0))}" fill="#ff5470" fill-opacity="${(.35 + .6 * c.l / lo).toFixed(2)}" rx="1"/>`).join('')}</svg>`;
+  el.querySelectorAll('rect[data-i]').forEach((r) => hover(r, () => { const c = cs[+r.dataset.i]; return `${dlabel(new Date(c.t).toISOString().slice(0, 10))}<br>deepest <span class="down">${pct(c.l, 1)}</span> below peak`; }));
 }
 function monthGrid(el) {
   const by = new Map(X.perf.months.map((m) => [m.month, m.ret])), years = [...new Set(X.perf.months.map((m) => m.month.slice(0, 4)))].sort().reverse();
@@ -369,7 +387,6 @@ function drawDetail(h) {
     f.x = (t) => f.P.l + (t - t0) / (t1 - t0 || 1) * f.iw; f.y = (v) => f.P.t + (1 - (v - lo) / (hi - lo)) * f.ih;
     el.innerHTML = `<svg viewBox="0 0 ${f.W} ${f.H}" role="img" aria-label="Trade prices">${axisY(f, niceTicks(lo, hi), (v) => money(v, false, 0))}${timeAxis(f, t0, t1)}
       <line x1="${f.P.l}" x2="${f.W - f.P.r}" y1="${f.y(avg)}" y2="${f.y(avg)}" stroke="#9296ff" stroke-dasharray="4 4"/><line x1="${f.P.l}" x2="${f.W - f.P.r}" y1="${f.y(h.price)}" y2="${f.y(h.price)}" stroke="#fff" stroke-opacity=".6"/>
-      <path d="${trades.map((t, i) => `${i ? 'L' : 'M'}${f.x(+new Date(t.date)).toFixed(1)},${f.y(t.price).toFixed(1)}`).join('')}L${f.x(t1)},${f.y(h.price)}" fill="none" stroke="#ffffff33" stroke-width="1"/>
       ${trades.map((t, i) => { const x = f.x(+new Date(t.date)), y = f.y(t.price); return t.type === 'BUY' ? `<path data-i="${i}" d="M${x},${y - 7}l6,10h-12z" fill="#0ae448"/>` : `<path data-i="${i}" d="M${x},${y + 7}l6,-10h-12z" fill="#ff5470"/>`; }).join('')}</svg>`;
     el.querySelectorAll('path[data-i]').forEach((m) => hover(m, () => { const t = trades[+m.dataset.i]; return `<b>${t.type === 'BUY' ? 'Bought' : 'Sold'}</b> ${+t.units.toFixed(4)} × ${money(t.price, false, 2)}<br>${dlabel(t.date)} · ${esc(t.acct)}<br>${money(t.units * t.price)}`; })); }
   // shares-held step

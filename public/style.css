@@ -131,3 +131,15 @@ tr:hover td { background: #ffffff06; } td b { font-family: var(--ui); font-weigh
 .detail h3 { font: 400 40px/1 "Instrument Serif", Georgia, serif; } .detail h3 small { font: 13px var(--ui); color: var(--subtle); margin-left: 8px; }
 .detail__charts { display: grid; gap: 8px; } .detail .chart { height: 200px; } .detail .chart--short { height: 110px; }
 @media (prefers-reduced-motion: reduce) { .tile, .detail { transition: opacity .2s !important; transform: none !important; } }
+
+/* text and surface polish */
+.pagehead .kicker { color: var(--subtle); margin-bottom: 6px; }
+.pagehead h1 em { font-style: italic; color: var(--green); padding-right: .1em; }
+.pagehead .sub { color: var(--muted); font-size: 14px; max-width: 760px; margin-top: 6px; }
+.card { background: linear-gradient(180deg, #1b1b1b, #161616 60%); }
+.card h2 { font: 500 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.card h2 small { font: 12px var(--ui); letter-spacing: 0; text-transform: none; color: var(--subtle); margin-left: 10px; }
+.ticker p { color: #9a9a9a; } .ticker b { font-size: 17.5px; }
+.kv b { font-size: 18px; } .kv p { color: #9a9a9a; }
+.mv b, td b { letter-spacing: .01em; }
+.legend { font-size: 10.5px; letter-spacing: .04em; }
