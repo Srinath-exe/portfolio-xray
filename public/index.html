@@ -4,62 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Portfolio X-Ray</title>
-<meta name="description" content="See your whole portfolio at once: real gain after deposits, a holdings heatmap, who made you money, and a replay of how you got here.">
+<meta name="description" content="See your whole portfolio at once: real gain after deposits, performance, holdings, trades, cash flow, income and a replay of how you got here.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <div class="stars" aria-hidden="true"></div>
-<header class="top">
-  <a class="brand" href="/"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 7.5l9 9M16.5 7.5l-9 9" stroke="var(--green)" stroke-width="2" stroke-linecap="round"/></svg>Portfolio X-Ray</a>
-  <nav><a href="#demo" class="link">Demo</a><button id="authBtn" class="pill pill--solid pill--sm" hidden>Sign in with SnapTrade</button></nav>
-</header>
 
-<main>
-  <section id="intro" class="intro">
+<!-- landing -->
+<div id="intro" class="intro-wrap">
+  <header class="top"><a class="brand" href="/"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 7.5l9 9M16.5 7.5l-9 9" stroke="var(--green)" stroke-width="2" stroke-linecap="round"/></svg>Portfolio X-Ray</a>
+    <nav><a href="#demo" class="link">Demo</a><a href="/login" class="pill pill--solid pill--sm signin">Sign in with SnapTrade</a></nav></header>
+  <section class="intro">
     <p class="kicker">Your brokerages · one picture · read-only</p>
     <h1>See your whole portfolio<br><span>at once.</span></h1>
-    <p class="lede">Sign in with SnapTrade. X-Ray shows your <b>real gain after deposits</b>, a heatmap of what you hold, who actually made you money, and a replay of how you got here.</p>
-    <div class="cta"><a class="pill pill--solid" id="signin" href="/login">Sign in with SnapTrade</a><a class="pill" href="#demo">See a demo</a></div>
+    <p class="lede">Sign in with SnapTrade. X-Ray shows your <b>real gain after deposits</b>, time-weighted performance, every holding and closed trade, your cash flow and dividends, and a replay of how you got here.</p>
+    <div class="cta"><a class="pill pill--solid signin" href="/login">Sign in with SnapTrade</a><a class="pill" href="#demo">See a demo</a></div>
     <p class="fine" id="introNote">Read-only access. Tokens stay on the server and are dropped when you sign out.</p>
   </section>
+</div>
 
-  <section id="app" class="app" hidden>
-    <div class="bar"><p class="kicker" id="who">Demo portfolio</p><p class="kicker dim" id="asof"></p></div>
-    <div class="stats" id="stats"></div>
-
-    <article class="card">
-      <div class="card__head"><h2>Value over time</h2><div class="seg" id="range"><button data-r="182">6M</button><button data-r="365">1Y</button><button data-r="0" class="on">All</button></div></div>
-      <div class="legend"><span><i class="sw sw--line"></i>What it's worth</span><span><i class="sw sw--area"></i>What you put in</span></div>
-      <div class="chart" id="equity"></div>
-    </article>
-
-    <div class="grid">
-      <article class="card">
-        <div class="card__head"><h2>What you hold</h2><p class="kicker dim">size = value · colour = return</p></div>
-        <div class="tree" id="heat"></div>
-        <div class="scale"><span>−50%</span><i></i><span>+50%</span></div>
-      </article>
-      <article class="card">
-        <div class="card__head"><h2>Who made you money</h2><p class="kicker dim">sold + still held + dividends − fees</p></div>
-        <div id="movers" class="movers"></div>
-      </article>
-    </div>
-
-    <article class="card">
-      <div class="card__head"><h2>Replay</h2><p class="kicker dim">what you held each month, rebuilt from your trades</p></div>
-      <div class="replay"><button class="play" id="play" aria-label="Play">▶</button><input type="range" id="month" min="0" max="0" value="0" aria-label="Month"><output id="monthLabel" class="kicker"></output></div>
-      <div class="tree tree--short" id="replayTree"></div>
-      <p class="fine">Valued at the last price you traded each stock at; green = you added that month, pink = you cut it.</p>
-    </article>
-
-    <article class="card notes"><h2>Honest notes</h2><ul id="notes"></ul></article>
-    <p class="fine center" id="accounts"></p>
-  </section>
-</main>
-
-<footer class="foot"><p>Built on <a href="https://snaptrade.com" rel="noopener">SnapTrade</a> OAuth · read-only · not investment advice</p></footer>
+<!-- app -->
+<div id="app" class="shell" hidden>
+  <header class="appbar">
+    <a class="brand" href="/"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 7.5l9 9M16.5 7.5l-9 9" stroke="var(--green)" stroke-width="2" stroke-linecap="round"/></svg>X-Ray</a>
+    <nav class="tabs" id="tabs" role="tablist">
+      <button role="tab" data-tab="overview">Overview</button><button role="tab" data-tab="performance">Performance</button><button role="tab" data-tab="holdings">Holdings</button>
+      <button role="tab" data-tab="trades">Trades</button><button role="tab" data-tab="activity">Activity</button><button role="tab" data-tab="income">Income</button><button role="tab" data-tab="replay">Replay</button>
+    </nav>
+    <div class="appbar__right"><span class="badge" id="who"></span><button class="pill pill--sm" id="authBtn" hidden></button></div>
+  </header>
+  <div class="ticker" id="strip"></div>
+  <main class="page" id="page"></main>
+  <footer class="appfoot"><span id="accounts"></span><span id="asof"></span><span>Built on <a href="https://snaptrade.com" rel="noopener">SnapTrade</a> OAuth · read-only · not investment advice</span></footer>
+</div>
 <div class="tip" id="tip" hidden></div>
 <script src="/app.js" type="module"></script>
 </body>
