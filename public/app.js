@@ -192,13 +192,13 @@ function perfStats() {
 
 // ---------- generic SVG plumbing ----------
 function frame(el, P = { l: 6, r: 62, t: 8, b: 22 }) { const W = el.clientWidth || 600, H = el.clientHeight || 260; return { W, H, P, iw: W - P.l - P.r, ih: H - P.t - P.b }; }
-const axisY = (f, ticks, fmt) => ticks.map((v) => `<line x1="${f.P.l}" x2="${f.W - f.P.r}" y1="${f.y(v)}" y2="${f.y(v)}" stroke="#262626"/><text x="${f.W - f.P.r + 7}" y="${f.y(v) + 4}" fill="#8e8e8e" font-size="10.5" font-family="Geist Mono">${fmt(v)}</text>`).join('');
+const axisY = (f, ticks, fmt) => ticks.map((v) => `<line x1="${f.P.l}" x2="${f.W - f.P.r}" y1="${f.y(v)}" y2="${f.y(v)}" stroke="#262626"/><text x="${f.W - f.P.r + 7}" y="${f.y(v) + 4}" fill="#8e8e8e" font-size="11" font-family="Geist Mono">${fmt(v)}</text>`).join('');
 const niceTicks = (lo, hi, n = 4) => { const step = (hi - lo) / n; return Array.from({ length: n + 1 }, (_, i) => lo + i * step); };
 function timeAxis(f, t0, t1) {
   const out = []; const d0 = new Date(t0), span = t1 - t0, every = span > 700 * 864e5 ? 6 : span > 400 * 864e5 ? 3 : span > 150 * 864e5 ? 2 : 1;
   for (let d = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1)); +d <= t1; d.setUTCMonth(d.getUTCMonth() + every)) out.push(+d);
   let last = -1e9; return out.filter((t) => { const x = f.x(t); if (x - last < 58) return false; last = x; return true; })
-    .map((t) => `<text x="${f.x(t)}" y="${f.H - 5}" fill="#8e8e8e" font-size="10.5" font-family="Geist Mono" text-anchor="middle">${new Date(t).toLocaleString('en', { month: 'short', year: '2-digit', timeZone: 'UTC' })}</text>`).join('');
+    .map((t) => `<text x="${f.x(t)}" y="${f.H - 5}" fill="#8e8e8e" font-size="11" font-family="Geist Mono" text-anchor="middle">${new Date(t).toLocaleString('en', { month: 'short', year: '2-digit', timeZone: 'UTC' })}</text>`).join('');
 }
 function crosshair(el, f, pts, html) {
   const svg = $('svg', el); svg.insertAdjacentHTML('beforeend', `<line class="xh" y1="${f.P.t}" y2="${f.H - f.P.b}" stroke="#fff" stroke-opacity=".3" visibility="hidden"/><circle class="xd" r="3.5" fill="#8ddd8d" stroke="#131313" stroke-width="2" visibility="hidden"/><rect x="${f.P.l}" y="0" width="${f.iw}" height="${f.H}" fill="transparent" class="hit"/>`);
@@ -233,7 +233,7 @@ function candles(el, pts, opt) {
     ${opt.base != null ? `<line x1="${f.P.l}" x2="${f.W - f.P.r}" y1="${f.y(opt.base)}" y2="${f.y(opt.base)}" stroke="#8e8e8e" stroke-dasharray="3 4"/>` : ''}
     ${cs.map((c, i) => { const x = f.x(c.t) + bw / 2, up = c.c >= c.o, col = up ? '#0ae448' : '#ff5470', yt = f.y(Math.max(c.o, c.c)), yb = f.y(Math.min(c.o, c.c));
       return `<g data-i="${i}"><line x1="${x}" x2="${x}" y1="${f.y(c.h)}" y2="${f.y(c.l)}" stroke="${col}" stroke-width="1"/><rect x="${x - body / 2}" y="${yt}" width="${body}" height="${Math.max(1, yb - yt)}" fill="${up ? col : col}" fill-opacity="${up ? .9 : .9}" rx="${body > 5 ? 1 : 0}"/><rect x="${f.x(c.t)}" y="${f.P.t}" width="${bw}" height="${f.ih}" fill="transparent"/></g>`; }).join('')}
-    <text x="${f.P.l + 4}" y="${f.P.t + 12}" fill="#8e8e8e" font-size="10" font-family="Geist Mono" letter-spacing="1.5">${periodName(size).toUpperCase()} CANDLES</text></svg>`;
+    <text x="${f.P.l + 4}" y="${f.P.t + 12}" fill="#8e8e8e" font-size="11" font-family="Geist Mono" letter-spacing="1.5">${periodName(size).toUpperCase()} CANDLES</text></svg>`;
   el.querySelectorAll('g[data-i]').forEach((g) => hover(g, () => { const i = +g.dataset.i, c = cs[i], ch = c.c / c.o - 1;
     return `<b>${dlabel(new Date(c.t).toISOString().slice(0, 10))}</b> → ${dlabel(new Date(Math.min(c.t1, Date.now()) - 1).toISOString().slice(0, 10))}<br>O ${opt.fmtTip(c.o)} · H ${opt.fmtTip(c.h)}<br>L ${opt.fmtTip(c.l)} · C ${opt.fmtTip(c.c)}<br><span class="${cls(ch)}">${pct(ch, 2)}</span> this ${periodName(size).replace('ly', '').replace('dai', 'day')}${opt.extra ? '<br>' + opt.extra(c) : ''}`; }));
 }
@@ -272,7 +272,7 @@ function bars(el, rows, opt = {}) {
   f.y = (v) => f.P.t + (1 - (v - lo) / (hi - lo || 1)) * f.ih; const step = Math.ceil(rows.length / Math.floor(f.iw / 46));
   el.innerHTML = `<svg viewBox="0 0 ${f.W} ${f.H}" role="img">${axisY(f, niceTicks(lo, hi, lo < 0 && hi > 0 ? 4 : 3), kmoney)}
     ${rows.map((r, i) => `<rect data-i="${i}" x="${f.P.l + i * bw + Math.min(2, bw * .15)}" width="${Math.max(1, bw - Math.min(4, bw * .3))}" y="${Math.min(f.y(r.v), f.y(0))}" height="${Math.max(1, Math.abs(f.y(r.v) - f.y(0)))}" rx="2" fill="${opt.color || (r.v >= 0 ? '#0ae448' : '#ff5470')}" fill-opacity=".85"/>`).join('')}
-    ${rows.map((r, i) => i % step ? '' : `<text x="${f.P.l + i * bw + bw / 2}" y="${f.H - 5}" fill="#8e8e8e" font-size="10" font-family="Geist Mono" text-anchor="middle">${esc(r.label)}</text>`).join('')}</svg>`;
+    ${rows.map((r, i) => i % step ? '' : `<text x="${f.P.l + i * bw + bw / 2}" y="${f.H - 5}" fill="#8e8e8e" font-size="11" font-family="Geist Mono" text-anchor="middle">${esc(r.label)}</text>`).join('')}</svg>`;
   el.querySelectorAll('rect[data-i]').forEach((b) => hover(b, () => rows[+b.dataset.i].tip));
 }
 function flowChart(el) {
@@ -284,7 +284,7 @@ function flowChart(el) {
       const a = isUp ? yu : yd, b = isUp ? (yu += v) : (yd -= v); svg += `<rect data-i="${i}" x="${x}" width="${w}" y="${f.y(Math.max(a, b))}" height="${Math.max(.5, Math.abs(f.y(a) - f.y(b)))}" fill="${c}" fill-opacity=".85"/>`; } });
   const step = Math.ceil(rows.length / Math.floor(f.iw / 50));
   el.innerHTML = `<svg viewBox="0 0 ${f.W} ${f.H}" role="img" aria-label="Monthly cash flows">${axisY(f, niceTicks(lo, hi), kmoney)}<line x1="${f.P.l}" x2="${f.W - f.P.r}" y1="${f.y(0)}" y2="${f.y(0)}" stroke="#555"/>${svg}
-    ${rows.map((r, i) => i % step ? '' : `<text x="${f.P.l + i * bw + bw / 2}" y="${f.H - 5}" fill="#8e8e8e" font-size="10" font-family="Geist Mono" text-anchor="middle">${mlabel(r.month, true)}</text>`).join('')}</svg>`;
+    ${rows.map((r, i) => i % step ? '' : `<text x="${f.P.l + i * bw + bw / 2}" y="${f.H - 5}" fill="#8e8e8e" font-size="11" font-family="Geist Mono" text-anchor="middle">${mlabel(r.month, true)}</text>`).join('')}</svg>`;
   el.querySelectorAll('rect[data-i]').forEach((b) => hover(b, () => { const r = rows[+b.dataset.i]; return `<b>${mlabel(r.month)}</b><br>${FLOWK.filter(([k]) => r[k]).map(([k, c, l]) => `<span style="color:${c}">■</span> ${l} ${money(r[k])}`).join('<br>')}`; }));
 }
 function allocation(el) {
